@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Quiddre Watch 预览</title>
+<style>
+  body{margin:0;padding:32px;background:#e9edf0;
+       font-family:"Microsoft YaHei",system-ui,sans-serif;
+       display:flex;gap:40px;align-items:flex-start;justify-content:center;}
+  figure{margin:0;text-align:center;}
+  iframe{border:0;display:block;background:#000;box-shadow:0 12px 30px rgba(0,0,0,.22);}
+  figcaption{margin-top:14px;font-size:13px;color:#5a6670;letter-spacing:.04em;}
+  .r iframe{border-radius:50%;}
+  .s iframe{border-radius:38px;}
+  .l iframe{border-radius:26px;}
+</style>
+</head>
+<body>
+
+<figure class="r">
+  <iframe src="../app/src/main/assets/www/index.html?shape=round"
+          width="454" height="454" scrolling="no"></iframe>
+  <figcaption>圆形 454 × 454</figcaption>
+</figure>
+
+<figure class="s">
+  <iframe src="../app/src/main/assets/www/index.html?shape=square"
+          width="400" height="400" scrolling="no"></iframe>
+  <figcaption>方形 400 × 400</figcaption>
+</figure>
+
+<figure class="l">
+  <iframe src="../app/src/main/assets/www/index.html?shape=rect"
+          width="368" height="448" scrolling="no"></iframe>
+  <figcaption>长条 368 × 448</figcaption>
+</figure>
+
+</body>
+</html>
