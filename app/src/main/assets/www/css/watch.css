@@ -1,0 +1,200 @@
+/* Quiddre Watch — 形状自适应样式表
+   核心思路：.stage 用 clip-path 裁成真实玻璃形状，.safe 是"安全框"，
+   所有内容只在安全框里排版，因此圆表不会被切角，方表也不会浪费边。 */
+
+:root{
+  --fg:#f2f4f5;
+  --muted:#8d949a;
+  --line:rgba(255,255,255,.10);
+  --surface:rgba(255,255,255,.065);
+  --surface-2:rgba(255,255,255,.13);
+  --accent:#4fd1c5;
+
+  --clip:inset(0);
+  --dots-y:14%;
+  --page-pad:7%;
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+html,body{
+  height:100%;margin:0;
+  background:#000;color:var(--fg);
+  overflow:hidden;
+  -webkit-user-select:none;user-select:none;
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-weight:400;
+}
+
+.stage{
+  position:fixed;inset:0;
+  background:#040507;
+  clip-path:var(--clip);
+  overflow:hidden;
+  transition:clip-path .25s ease;
+}
+/* 极轻的顶光，避免纯黑发闷；不用大范围渐变，防止 OLED 上出现色带 */
+.stage::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 38%,rgba(90,180,190,.055),rgba(0,0,0,0) 58%);
+}
+
+/* 安全框：圆形表取内接正方形，其它形状取内缩矩形 */
+.safe{position:absolute;overflow:hidden;}
+
+html[data-shape="round"] .safe{
+  width:70vmin;height:70vmin;
+  left:50%;top:50%;transform:translate(-50%,-50%);
+}
+html[data-shape="square"] .safe,
+html[data-shape="rect"] .safe{
+  inset:6% 5.5%;
+}
+
+/* ---------- 页面 ---------- */
+.page{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:var(--page-pad);
+  opacity:0;visibility:hidden;
+  transform:scale(.94);
+  transition:opacity .26s ease,transform .26s ease;
+}
+.page.is-active{opacity:1;visibility:visible;transform:none;}
+
+.page.scroll{
+  justify-content:flex-start;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:calc(var(--page-pad) + 6vmin);
+}
+.page.scroll::-webkit-scrollbar{width:0;height:0;}
+
+/* ---------- 表盘 ---------- */
+.face{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+
+.time{
+  font-size:24vmin;
+  line-height:1;
+  font-weight:250;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 0 24px rgba(79,209,197,.10);
+}
+
+.meta{
+  display:flex;align-items:center;gap:2.2vmin;
+  margin-top:2.4vmin;
+  font-size:4vmin;color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.sep{width:1px;height:3.4vmin;background:var(--line);display:inline-block;}
+
+.health{
+  display:flex;align-items:center;gap:2.2vmin;
+  margin-top:1.8vmin;
+  font-size:3.4vmin;color:#6f767c;
+  font-variant-numeric:tabular-nums;
+}
+
+.hint{
+  position:absolute;bottom:4%;
+  font-size:3vmin;color:#4a5055;letter-spacing:.08em;
+  transition:opacity .4s ease;
+}
+.hint.gone{opacity:0;}
+
+/* ---------- 应用 ---------- */
+.ring{position:relative;width:100%;height:100%;}
+
+.app{
+  position:absolute;left:50%;top:50%;
+  width:17vmin;height:17vmin;
+  margin:0;padding:0;border:0;
+  border-radius:50%;
+  background:var(--surface);
+  color:var(--fg);
+  display:flex;align-items:center;justify-content:center;
+  transform:translate(-50%,-50%) translate(var(--x,0),var(--y,0));
+  transition:transform .22s ease,background .18s ease;
+}
+.app:active{background:rgba(79,209,197,.30);transform:translate(-50%,-50%) translate(var(--x,0),var(--y,0)) scale(.93);}
+.app svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+
+/* 方表 / 长表改成网格，不再用环形坐标 */
+html[data-shape="square"] .ring,
+html[data-shape="rect"] .ring{
+  display:grid;
+  grid-template-columns:repeat(3,auto);
+  gap:3.6vmin;
+  justify-content:center;align-content:center;
+}
+html[data-shape="square"] .app,
+html[data-shape="rect"] .app{
+  position:static;transform:none;
+  width:15vmin;height:15vmin;
+}
+html[data-shape="square"] .app:active,
+html[data-shape="rect"] .app:active{transform:scale(.93);}
+
+/* ---------- 通知卡片 ---------- */
+.card{
+  width:100%;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:4.6vmin;
+  padding:5.4vmin 5vmin;
+  text-align:left;
+}
+.card-top{display:flex;align-items:center;gap:2vmin;font-size:3.2vmin;color:var(--muted);}
+.badge{width:2.6vmin;height:2.6vmin;border-radius:50%;background:var(--accent);box-shadow:0 0 10px rgba(79,209,197,.6);}
+.who{color:#cfd5d9;}
+.when{margin-left:auto;}
+.card-title{font-size:4.6vmin;margin-top:2.6vmin;font-weight:500;line-height:1.35;}
+.card-body{font-size:3.6vmin;color:var(--muted);margin-top:1.6vmin;line-height:1.6;}
+
+/* ---------- 设置 ---------- */
+.sheet{
+  width:100%;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:4.6vmin;
+  padding:3.6vmin 4vmin;
+}
+.row{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:3.4vmin;padding:1.5vmin 0;
+  border-bottom:1px solid var(--line);
+}
+.row:last-of-type{border-bottom:0;}
+.row span{color:var(--muted);}
+.row b{font-weight:500;color:#e8ecee;font-variant-numeric:tabular-nums;}
+
+.label{font-size:3vmin;color:var(--muted);margin:2.6vmin 0 1.6vmin;}
+
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vmin;}
+.seg button{
+  padding:2.1vmin 0;border:1px solid var(--line);border-radius:2.4vmin;
+  background:transparent;color:#b9c0c5;font-size:3vmin;
+  font-family:inherit;
+}
+.seg button.on{background:rgba(79,209,197,.16);border-color:rgba(79,209,197,.5);color:var(--accent);}
+
+.tip{font-size:2.7vmin;color:#5c6368;margin-top:2vmin;line-height:1.6;}
+
+/* 圆表空间最紧，收紧留白 */
+html[data-shape="round"] .page{padding:4.5%;}
+
+/* ---------- 翻页点 ---------- */
+.dots{
+  position:absolute;left:50%;bottom:var(--dots-y);
+  transform:translateX(-50%);
+  display:flex;gap:6px;
+}
+.dot{
+  width:4px;height:4px;border-radius:50%;
+  background:rgba(255,255,255,.22);
+  transition:background .2s ease,transform .2s ease;
+}
+.dot.on{background:var(--accent);transform:scale(1.4);}
