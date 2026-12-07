@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Quiddre Watch 分页预览 2</title>
+<style>
+  body{margin:0;padding:26px;background:#e9edf0;
+       font-family:"Microsoft YaHei",system-ui,sans-serif;
+       display:flex;gap:34px;align-items:flex-start;justify-content:center;}
+  figure{margin:0;text-align:center;}
+  iframe{border:0;display:block;background:#000;box-shadow:0 12px 28px rgba(0,0,0,.22);}
+  figcaption{margin-top:12px;font-size:13px;color:#5a6670;}
+  .r iframe{border-radius:50%;}
+  .s iframe{border-radius:38px;}
+  .l iframe{border-radius:26px;}
+</style>
+</head>
+<body>
+
+<figure class="r">
+  <iframe src="../app/src/main/assets/www/index.html?shape=round&page=2"
+          width="454" height="454" scrolling="no"></iframe>
+  <figcaption>圆形 · 通知</figcaption>
+</figure>
+
+<figure class="s">
+  <iframe src="../app/src/main/assets/www/index.html?shape=square&page=3"
+          width="400" height="400" scrolling="no"></iframe>
+  <figcaption>方形 · 设置</figcaption>
+</figure>
+
+<figure class="l">
+  <iframe src="../app/src/main/assets/www/index.html?shape=rect&page=1"
+          width="368" height="448" scrolling="no"></iframe>
+  <figcaption>长条 · 应用</figcaption>
+</figure>
+
+</body>
+</html>
