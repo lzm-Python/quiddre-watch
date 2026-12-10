@@ -26,7 +26,8 @@
 
 Wear OS 2（Android 7.1 / API 25）这类机器的 WebView 停在 Chrome 60 上下，不认识
 `inset` 简写、flex 的 `gap`、`clip-path: inset(... round ...)`。所以整套样式只用
-`border-radius` + `flex` + 绝对定位 + `vmin`，实测在 Chrome 50+ 都能正确渲染。
+`border-radius` + `flex` + 绝对定位 + `vmin` 这些 Chrome 50 就已支持的写法，避开了新特性。
+（老 WebView 上没法在这个环境里跑真机验证，这一版是按特性支持表逐条对齐的。）
 
 有原生桥时用 `isScreenRound()`；没有就用宽高比；再不行让用户点一下。三步都不依赖具体型号。
 
