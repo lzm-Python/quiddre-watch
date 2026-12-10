@@ -1,16 +1,15 @@
-/* Quiddre Watch — 形状自适应样式表
-   核心思路：.stage 用 clip-path 裁成真实玻璃形状，.safe 是"安全框"，
-   所有内容只在安全框里排版，因此圆表不会被切角，方表也不会浪费边。 */
+/* Quiddre Watch — 形状自适应样式表（兼容层：Chrome 50+ / Wear OS 2）
+   全部只依赖 border-radius + flex + 绝对定位，不用 inset、flex gap、clip-path，
+   因为华为 Watch 2 这类 Wear OS 2 机器的 WebView 停在这之前的版本。 */
 
 :root{
   --fg:#f2f4f5;
   --muted:#8d949a;
   --line:rgba(255,255,255,.10);
   --surface:rgba(255,255,255,.065);
-  --surface-2:rgba(255,255,255,.13);
   --accent:#4fd1c5;
 
-  --clip:inset(0);
+  --radius:8%;
   --dots-y:14%;
   --page-pad:7%;
 }
@@ -22,86 +21,101 @@ html,body{
   background:#000;color:var(--fg);
   overflow:hidden;
   -webkit-user-select:none;user-select:none;
-  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
   font-weight:400;
 }
 
+/* 舞台：直接用圆角把画面裁成玻璃形状 */
 .stage{
-  position:fixed;inset:0;
+  position:fixed;left:0;top:0;right:0;bottom:0;
   background:#040507;
-  clip-path:var(--clip);
+  border-radius:var(--radius);
   overflow:hidden;
-  transition:clip-path .25s ease;
+  -webkit-transition:border-radius .25s ease;
+  transition:border-radius .25s ease;
 }
-/* 极轻的顶光，避免纯黑发闷；不用大范围渐变，防止 OLED 上出现色带 */
 .stage::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
+  content:"";position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;
+  background:-webkit-radial-gradient(50% 38%,circle,rgba(90,180,190,.055),rgba(0,0,0,0) 58%);
   background:radial-gradient(circle at 50% 38%,rgba(90,180,190,.055),rgba(0,0,0,0) 58%);
 }
 
-/* 安全框：圆形表取内接正方形，其它形状取内缩矩形 */
+/* 安全框：圆表取内接正方形，其它形状取内缩矩形 */
 .safe{position:absolute;overflow:hidden;}
 
 html[data-shape="round"] .safe{
   width:70vmin;height:70vmin;
-  left:50%;top:50%;transform:translate(-50%,-50%);
+  left:50%;top:50%;
+  margin-left:-35vmin;margin-top:-35vmin;
 }
 html[data-shape="square"] .safe,
 html[data-shape="rect"] .safe{
-  inset:6% 5.5%;
+  left:5.5%;right:5.5%;top:6%;bottom:6%;
 }
 
 /* ---------- 页面 ---------- */
 .page{
-  position:absolute;inset:0;
-  display:flex;flex-direction:column;
-  align-items:center;justify-content:center;
+  position:absolute;left:0;top:0;right:0;bottom:0;
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-flex-direction:column;flex-direction:column;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  -webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;
   padding:var(--page-pad);
   opacity:0;visibility:hidden;
-  transform:scale(.94);
+  -webkit-transform:scale(.94);transform:scale(.94);
+  -webkit-transition:opacity .26s ease,-webkit-transform .26s ease;
   transition:opacity .26s ease,transform .26s ease;
 }
-.page.is-active{opacity:1;visibility:visible;transform:none;}
+.page.is-active{opacity:1;visibility:visible;-webkit-transform:none;transform:none;}
 
 .page.scroll{
-  justify-content:flex-start;
+  -webkit-justify-content:flex-start;justify-content:flex-start;
   overflow-y:auto;overflow-x:hidden;
   -webkit-overflow-scrolling:touch;
-  padding-bottom:calc(var(--page-pad) + 6vmin);
+  padding-bottom:14%;
 }
 .page.scroll::-webkit-scrollbar{width:0;height:0;}
 
 /* ---------- 表盘 ---------- */
-.face{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.face{
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-flex-direction:column;flex-direction:column;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  -webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;
+}
 
 .time{
   font-size:24vmin;
   line-height:1;
-  font-weight:250;
+  font-weight:300;
   letter-spacing:-.02em;
   font-variant-numeric:tabular-nums;
   text-shadow:0 0 24px rgba(79,209,197,.10);
 }
 
+.meta,.health{
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  font-variant-numeric:tabular-nums;
+}
 .meta{
-  display:flex;align-items:center;gap:2.2vmin;
   margin-top:2.4vmin;
   font-size:4vmin;color:var(--muted);
-  font-variant-numeric:tabular-nums;
 }
-.sep{width:1px;height:3.4vmin;background:var(--line);display:inline-block;}
-
 .health{
-  display:flex;align-items:center;gap:2.2vmin;
   margin-top:1.8vmin;
   font-size:3.4vmin;color:#6f767c;
-  font-variant-numeric:tabular-nums;
 }
+/* 用 margin 代替 flex gap */
+.meta > *,.health > *{margin:0 1.1vmin;}
+
+.sep{width:1px;height:3.2vmin;background:var(--line);display:inline-block;}
 
 .hint{
-  position:absolute;bottom:4%;
+  position:absolute;left:0;right:0;bottom:3%;
+  text-align:center;
   font-size:3vmin;color:#4a5055;letter-spacing:.08em;
-  transition:opacity .4s ease;
+  -webkit-transition:opacity .4s ease;transition:opacity .4s ease;
 }
 .hint.gone{opacity:0;}
 
@@ -115,28 +129,34 @@ html[data-shape="rect"] .safe{
   border-radius:50%;
   background:var(--surface);
   color:var(--fg);
-  display:flex;align-items:center;justify-content:center;
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  -webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;
+  -webkit-transform:translate(-50%,-50%) translate(var(--x,0),var(--y,0));
   transform:translate(-50%,-50%) translate(var(--x,0),var(--y,0));
+  -webkit-transition:-webkit-transform .22s ease,background .18s ease;
   transition:transform .22s ease,background .18s ease;
 }
-.app:active{background:rgba(79,209,197,.30);transform:translate(-50%,-50%) translate(var(--x,0),var(--y,0)) scale(.93);}
+.app:active{background:rgba(79,209,197,.30);}
 .app svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
 
-/* 方表 / 长表改成网格，不再用环形坐标 */
+/* 方表 / 长表：flex 换行做 3×2，margin 当间距 */
 html[data-shape="square"] .ring,
 html[data-shape="rect"] .ring{
-  display:grid;
-  grid-template-columns:repeat(3,auto);
-  gap:3.6vmin;
-  justify-content:center;align-content:center;
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-flex-wrap:wrap;flex-wrap:wrap;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  -webkit-align-content:center;align-content:center;
+  -webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;
+  width:100%;
 }
 html[data-shape="square"] .app,
 html[data-shape="rect"] .app{
-  position:static;transform:none;
-  width:15vmin;height:15vmin;
+  position:relative;left:auto;top:auto;
+  -webkit-transform:none;transform:none;
+  width:18vmin;height:18vmin;
+  margin:2.4vmin 3.2vmin;
 }
-html[data-shape="square"] .app:active,
-html[data-shape="rect"] .app:active{transform:scale(.93);}
 
 /* ---------- 通知卡片 ---------- */
 .card{
@@ -147,10 +167,15 @@ html[data-shape="rect"] .app:active{transform:scale(.93);}
   padding:5.4vmin 5vmin;
   text-align:left;
 }
-.card-top{display:flex;align-items:center;gap:2vmin;font-size:3.2vmin;color:var(--muted);}
-.badge{width:2.6vmin;height:2.6vmin;border-radius:50%;background:var(--accent);box-shadow:0 0 10px rgba(79,209,197,.6);}
+.card-top{
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  font-size:3.2vmin;color:var(--muted);
+}
+.card-top > *{margin-right:2vmin;}
+.card-top .when{margin-left:auto;margin-right:0;}
+.badge{width:2.6vmin;height:2.6vmin;border-radius:50%;background:var(--accent);}
 .who{color:#cfd5d9;}
-.when{margin-left:auto;}
 .card-title{font-size:4.6vmin;margin-top:2.6vmin;font-weight:500;line-height:1.35;}
 .card-body{font-size:3.6vmin;color:var(--muted);margin-top:1.6vmin;line-height:1.6;}
 
@@ -163,19 +188,27 @@ html[data-shape="rect"] .app:active{transform:scale(.93);}
   padding:3.6vmin 4vmin;
 }
 .row{
-  display:flex;align-items:center;justify-content:space-between;
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  -webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;
   font-size:3.4vmin;padding:1.5vmin 0;
   border-bottom:1px solid var(--line);
 }
-.row:last-of-type{border-bottom:0;}
+.row:last-child{border-bottom:0;}
 .row span{color:var(--muted);}
-.row b{font-weight:500;color:#e8ecee;font-variant-numeric:tabular-nums;}
+.row b{font-weight:500;color:#e8ecee;}
 
 .label{font-size:3vmin;color:var(--muted);margin:2.6vmin 0 1.6vmin;}
 
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vmin;}
+.seg{
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-flex-wrap:wrap;flex-wrap:wrap;
+}
 .seg button{
-  padding:2.1vmin 0;border:1px solid var(--line);border-radius:2.4vmin;
+  -webkit-box-flex:1;-webkit-flex:1 1 0;flex:1 1 0;
+  margin:0 .8vmin;
+  padding:2.1vmin 0;
+  border:1px solid var(--line);border-radius:2.4vmin;
   background:transparent;color:#b9c0c5;font-size:3vmin;
   font-family:inherit;
 }
@@ -183,18 +216,20 @@ html[data-shape="rect"] .app:active{transform:scale(.93);}
 
 .tip{font-size:2.7vmin;color:#5c6368;margin-top:2vmin;line-height:1.6;}
 
-/* 圆表空间最紧，收紧留白 */
+/* 圆表空间最紧 */
 html[data-shape="round"] .page{padding:4.5%;}
 
 /* ---------- 翻页点 ---------- */
 .dots{
   position:absolute;left:50%;bottom:var(--dots-y);
-  transform:translateX(-50%);
-  display:flex;gap:6px;
+  margin-left:-18px;width:36px;
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;
 }
 .dot{
   width:4px;height:4px;border-radius:50%;
+  margin:0 3px;
   background:rgba(255,255,255,.22);
-  transition:background .2s ease,transform .2s ease;
+  -webkit-transition:background .2s ease;transition:background .2s ease;
 }
-.dot.on{background:var(--accent);transform:scale(1.4);}
+.dot.on{background:var(--accent);}
