@@ -35,16 +35,15 @@
             </intent-filter>
 
             <!--
-              想让它直接当手表主屏（桌面）用时，把下面这段取消注释。
-              注意：在手机上安装时也会弹「选择主屏幕应用」，按需开启。
+              桌面候选：装上后在能替换桌面的 ROM 上（LineageOS 之类）可以设为默认主屏。
+              Wear OS 2 的官方桌面一般不让第三方接管，这段留着不生效也不会出问题；
+              如果装在手机上被弹"选择主屏幕应用"，删掉下面这段再编译即可。
             -->
-            <!--
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            -->
         </activity>
     </application>
 </manifest>
