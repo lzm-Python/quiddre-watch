@@ -53,7 +53,8 @@
     else if (shape === 'square') radius = Math.round(m * 0.24) + 'px';
     else radius = Math.round(m * 0.10) + 'px';
 
-    root.style.setProperty('--clip', 'inset(0 round ' + radius + ')');
+    // 用 border-radius 而不是 clip-path：Wear OS 2 的 WebView 不认识 inset round
+    root.style.setProperty('--radius', radius);
     root.style.setProperty('--dots-y', shape === 'round' ? '14%' : '5.5%');
   }
 
