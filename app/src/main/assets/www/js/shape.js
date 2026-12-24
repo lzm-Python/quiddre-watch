@@ -48,6 +48,10 @@
     root.setAttribute('data-shape', shape);
 
     var m = Math.min(window.innerWidth || 320, window.innerHeight || 320);
+
+    // 分三档：大表用默认字，320/360 用 s，240 一类更小的用 xs
+    root.setAttribute('data-size', m < 300 ? 'xs' : (m < 400 ? 's' : 'n'));
+
     var radius;
     if (shape === 'round') radius = '50%';
     else if (shape === 'square') radius = Math.round(m * 0.24) + 'px';
