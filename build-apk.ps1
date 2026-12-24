@@ -10,7 +10,7 @@ $JAR    = Join-Path $SDK 'platforms\android-34\android.jar'
 $JDK    = if ($env:JAVA_HOME) { $env:JAVA_HOME } else { 'C:\tools\jdk\jdk-17.0.21.1+2' }
 $Build  = Join-Path $Root 'build'
 $OutDir = Join-Path $Root 'dist'
-$ApkName   = 'QuiddreWatch-1.2.0'
+$ApkName   = 'QuiddreWatch-1.3.0'
 
 foreach ($p in @($BT, $JAR, (Join-Path $JDK 'bin\javac.exe'))) {
     if (-not (Test-Path $p)) { throw "缺少依赖: $p" }
@@ -36,8 +36,8 @@ Write-Host '>> aapt2 link 生成基础 APK'
     --java "$Build\gen" `
     --min-sdk-version 23 `
     --target-sdk-version 34 `
-    --version-code 3 `
-    --version-name 1.2.0 `
+    --version-code 4 `
+    --version-name 1.3.0 `
     --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link 失败' }
 
