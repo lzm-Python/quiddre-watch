@@ -14,6 +14,8 @@ import android.hardware.SensorManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.os.SystemClock;
 import android.os.Vibrator;
 import android.util.DisplayMetrics;
 import android.view.View;
@@ -28,22 +30,35 @@ import android.webkit.WebViewClient;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
 /**
  * 纯 WebView 外壳：界面 100% 由 assets/www 下的 HTML/CSS 渲染，
- * Java 只做四件事：全屏常亮、上报屏幕形状、读步数与心率、震动反馈。
+ * Java 只做这几件事：全屏、上报屏幕形状、读步数与心率、震动反馈、
+ * 抬腕点亮/常亮开关、代网页请求天气（避开 file:// 的跨域限制）。
  */
 public class MainActivity extends Activity implements SensorEventListener {
 
     private static final int REQ_SENSOR = 41;
 
+    /* 抬腕检测：看设备坐标系 z 轴（屏幕法线方向）的加速度。
+       手臂自然下垂或水平时 z 接近 0，抬手到胸前看表时 z 接近 +9.8。 */
+    private static final float Z_UP = 6.5f;
+    private static final float Z_DOWN = 3.2f;
+    private static final long RAISE_WINDOW = 900L;
+    private static final long RAISE_COOLDOWN = 2000L;
+
     private WebView web;
     private SensorManager sm;
     private Sensor stepSensor;
     private Sensor heartSensor;
+    private Sensor accelSensor;
 
     private volatile int todaySteps = -1;
     private volatile int heartBpm = 0;
@@ -51,12 +66,21 @@ public class MainActivity extends Activity implements SensorEventListener {
     private volatile int lastPushedHeart = -1;
     private long lastPush = 0L;
 
+    private long lastWakeAt = 0L;
+    private long downAt = -1L;
+    private boolean wasDown = true;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         getWindow().setBackgroundDrawableResource(android.R.color.black);
+
+        // 常亮是用户可选项，默认关：关掉后交给系统超时熄屏，抬腕再点亮
+        if (getSharedPreferences("qw", MODE_PRIVATE).getBoolean("keep_on", false)) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
 
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
@@ -83,6 +107,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         goImmersive();
         initSensors();
+        startRaiseWatch();
     }
 
     /* ---------- 传感器 ---------- */
@@ -119,6 +144,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (heartSensor != null) sm.registerListener(this, heartSensor, SensorManager.SENSOR_DELAY_NORMAL);
     }
 
+    /** 加速度单独常驻，不跟着 onPause 注销，否则熄屏后抬腕就检测不到 */
+    private void startRaiseWatch() {
+        if (sm == null) return;
+        accelSensor = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        if (accelSensor != null) {
+            sm.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI);
+        }
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
@@ -127,20 +161,55 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     @Override
     public void onSensorChanged(SensorEvent e) {
-        if (e.sensor.getType() == Sensor.TYPE_STEP_COUNTER) {
+        int type = e.sensor.getType();
+        if (type == Sensor.TYPE_STEP_COUNTER) {
             todaySteps = computeTodaySteps((long) e.values[0]);
             pushSensors();
-        } else if (e.sensor.getType() == Sensor.TYPE_HEART_RATE) {
+        } else if (type == Sensor.TYPE_HEART_RATE) {
             int v = Math.round(e.values[0]);
             if (v > 0 && v < 250) {
                 heartBpm = v;
                 pushSensors();
             }
+        } else if (type == Sensor.TYPE_ACCELEROMETER) {
+            checkRaise(e.values[2]);
         }
     }
 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
+    }
+
+    /** 从"不是朝上"在极短时间内翻到"朝上"才算抬腕，避免坐着晃手误亮 */
+    private void checkRaise(float az) {
+        long now = SystemClock.elapsedRealtime();
+        if (az < Z_DOWN) {
+            wasDown = true;
+            downAt = now;
+        } else if (az > Z_UP) {
+            if (wasDown && downAt >= 0 && now - downAt <= RAISE_WINDOW
+                    && now - lastWakeAt > RAISE_COOLDOWN) {
+                lastWakeAt = now;
+                wakeScreen();
+            }
+            wasDown = false;
+            downAt = -1L;
+        }
+    }
+
+    private void wakeScreen() {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm == null) return;
+            if (pm.isInteractive()) return;
+            PowerManager.WakeLock wl = pm.newWakeLock(
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+                            | PowerManager.ACQUIRE_CAUSES_WAKEUP
+                            | PowerManager.ON_AFTER_RELEASE, "qw:raise");
+            wl.setReferenceCounted(false);
+            wl.acquire(8000);
+        } catch (Exception ignored) {
+        }
     }
 
     /** 步数传感器给的是开机累计值，这里换成"今天"的增量 */
@@ -213,15 +282,32 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onResume() {
         super.onResume();
         goImmersive();
-        if (web != null) web.onResume();
+        if (web != null) {
+            web.onResume();
+            web.evaluateJavascript("window.__power && window.__power(true)", null);
+        }
         listen();
+        startRaiseWatch();
     }
 
     @Override
     protected void onPause() {
-        if (sm != null) sm.unregisterListener(this);
-        if (web != null) web.onPause();
+        // 只注销耗电的步数/心率，加速度留着，熄屏后还能等抬腕
+        if (sm != null) {
+            if (stepSensor != null) sm.unregisterListener(this, stepSensor);
+            if (heartSensor != null) sm.unregisterListener(this, heartSensor);
+        }
+        if (web != null) {
+            web.evaluateJavascript("window.__power && window.__power(false)", null);
+            web.onPause();
+        }
         super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (sm != null) sm.unregisterListener(this);
+        super.onDestroy();
     }
 
     @Override
@@ -277,11 +363,12 @@ public class MainActivity extends Activity implements SensorEventListener {
                 o.put("api", Build.VERSION.SDK_INT);
                 o.put("stepSensor", act.stepSensor != null);
                 o.put("heartSensor", act.heartSensor != null);
+                o.put("accel", act.accelSensor != null);
                 o.put("insets", insets);
                 return o.toString();
             } catch (Exception e) {
                 return "{\"round\":false,\"w\":0,\"h\":0,\"density\":0,\"api\":0,"
-                        + "\"stepSensor\":false,\"heartSensor\":false,"
+                        + "\"stepSensor\":false,\"heartSensor\":false,\"accel\":false,"
                         + "\"insets\":{\"top\":0,\"bottom\":0,\"left\":0,\"right\":0}}";
             }
         }
@@ -316,6 +403,80 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (v != null) v.vibrate(12);
             } catch (Exception ignored) {
             }
+        }
+
+        /** 常亮开关：true 一直亮，false 交给系统熄屏 + 抬腕点亮 */
+        @JavascriptInterface
+        public void setKeepOn(final boolean on) {
+            act.getSharedPreferences("qw", MODE_PRIVATE).edit()
+                    .putBoolean("keep_on", on).apply();
+            act.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (on) {
+                        act.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    } else {
+                        act.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    }
+                }
+            });
+        }
+
+        /**
+         * 代网页请求天气。走原生 HTTP 是为了绕开 file:// 页面的跨域限制，
+         * 也避免 Wear OS 2 的老 WebView 不支持 fetch。
+         * 结果异步回推到 window.__weather(obj) 或 window.__weatherFail(msg)。
+         */
+        @JavascriptInterface
+        public void requestWeather(final double lat, final double lon) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String body = null;
+                    try {
+                        String u = "https://api.open-meteo.com/v1/forecast"
+                                + "?latitude=" + lat + "&longitude=" + lon
+                                + "&current=temperature_2m,relative_humidity_2m,"
+                                + "apparent_temperature,weather_code,wind_speed_10m"
+                                + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+                                + "&timezone=auto&forecast_days=1";
+                        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+                        c.setConnectTimeout(7000);
+                        c.setReadTimeout(7000);
+                        c.setRequestProperty("User-Agent", "QuiddreWatch/1.3.0");
+                        if (c.getResponseCode() == 200) {
+                            InputStream in = c.getInputStream();
+                            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                            byte[] buf = new byte[4096];
+                            int n;
+                            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                            in.close();
+                            body = bo.toString("UTF-8");
+                            bo.close();
+                        }
+                        c.disconnect();
+                    } catch (Exception ignored) {
+                    }
+
+                    final String b = body;
+                    act.runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (act.web == null) return;
+                            if (b == null) {
+                                act.web.evaluateJavascript(
+                                        "window.__weatherFail && window.__weatherFail('network')", null);
+                                return;
+                            }
+                            // JSON 本身是合法 JS 字面量，转义掉行分隔符即可直接传
+                            String js = "window.__weather && window.__weather("
+                                    + b.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+                                    + ")";
+                            act.web.evaluateJavascript(js, null);
+                        }
+                    });
+                }
+            }).start();
         }
     }
 }
