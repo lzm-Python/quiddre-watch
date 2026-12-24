@@ -233,3 +233,155 @@ html[data-shape="round"] .page{padding:4.5%;}
   -webkit-transition:background .2s ease;transition:background .2s ease;
 }
 .dot.on{background:var(--accent);}
+
+/* ---------- 天气（表盘一行） ---------- */
+.wx{
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  -webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;
+  margin-top:1.4vmin;
+  font-size:3.2vmin;color:#7d858c;
+  font-variant-numeric:tabular-nums;
+}
+.wx-ico{
+  display:none;
+  width:3.8vmin;height:3.8vmin;margin-right:1.4vmin;
+  fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.wx[data-k="sun"] .wx-ico[data-k="sun"],
+.wx[data-k="cloud"] .wx-ico[data-k="cloud"],
+.wx[data-k="rain"] .wx-ico[data-k="rain"],
+.wx[data-k="snow"] .wx-ico[data-k="snow"]{display:inline-block;}
+
+/* ---------- 开关 ---------- */
+.sw{
+  position:relative;display:inline-block;
+  width:9vmin;height:5vmin;border-radius:5vmin;
+  background:rgba(255,255,255,.14);
+  -webkit-transition:background .18s ease;transition:background .18s ease;
+  font-style:normal;
+}
+.sw em{
+  position:absolute;left:0;top:0;
+  width:5vmin;height:5vmin;border-radius:50%;
+  background:#f6f8f9;
+  -webkit-transition:-webkit-transform .18s ease;transition:transform .18s ease;
+}
+.sw[data-on="1"]{background:rgba(79,209,197,.55);}
+.sw[data-on="1"] em{-webkit-transform:translateX(4vmin);transform:translateX(4vmin);}
+
+/* ---------- 天气详情覆盖层 ---------- */
+.wx-wrap{
+  position:absolute;left:0;top:0;right:0;bottom:0;
+  z-index:60;
+  background:rgba(0,0,0,.80);
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  -webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;
+  padding:7%;
+  opacity:0;visibility:hidden;
+  -webkit-transition:opacity .22s ease;transition:opacity .22s ease;
+}
+.wx-wrap.on{opacity:1;visibility:visible;}
+html[data-shape="round"] .wx-wrap{padding:15% 15% 17%;}
+.wx-panel{
+  width:100%;
+  background:rgba(18,20,22,.97);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:5vmin;
+  padding:5vmin 5vmin 4.4vmin;
+  text-align:center;
+}
+.wx-head{
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;
+  -webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  font-size:3.2vmin;color:var(--muted);
+}
+.wx-big{
+  font-size:15vmin;line-height:1.05;font-weight:300;
+  font-variant-numeric:tabular-nums;
+  margin-top:2.4vmin;
+  text-shadow:0 0 22px rgba(79,209,197,.10);
+}
+.wx-desc{font-size:4vmin;color:#cfd6da;margin-top:.6vmin;}
+.wx-rows{margin-top:3.4vmin;text-align:left;}
+.wr{
+  display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;
+  font-size:3.4vmin;padding:1.2vmin 0;
+  border-bottom:1px solid var(--line);
+}
+.wr:last-child{border-bottom:0;}
+.wr span{color:var(--muted);}
+.wr b{font-weight:500;color:#e8ecee;}
+.wx-foot{margin-top:3.2vmin;}
+.wx-foot button{
+  -webkit-appearance:none;appearance:none;
+  margin:0 1vmin;padding:2.2vmin 4.2vmin;
+  border:1px solid var(--line);border-radius:3vmin;
+  background:rgba(79,209,197,.10);color:var(--accent);
+  font-size:3.2vmin;font-family:inherit;
+}
+.wx-foot button:active{background:rgba(79,209,197,.28);}
+
+/* ---------- 屏幕尺寸分档 ----------
+   454 一类大圆表用默认字；320/360 用 s；240 一类更小的用 xs。
+   小屏不能简单按比例放大，那样时间会顶满宽度、把下面几行挤没。 */
+html[data-size="s"] .time{font-size:22vmin;}
+html[data-size="s"] .meta{font-size:4.6vmin;}
+html[data-size="s"] .health{font-size:3.6vmin;}
+html[data-size="s"] .wx{font-size:3.6vmin;}
+html[data-size="s"] .wx-ico{width:4.2vmin;height:4.2vmin;}
+html[data-size="s"] .hint{font-size:3.2vmin;}
+html[data-size="s"] .card-title{font-size:5.2vmin;}
+html[data-size="s"] .card-body{font-size:4.2vmin;}
+html[data-size="s"] .row{font-size:4vmin;}
+html[data-size="s"] .label{font-size:3.6vmin;}
+html[data-size="s"] .seg button{font-size:3.6vmin;}
+html[data-size="s"] .tip{font-size:3.2vmin;}
+html[data-size="s"] .wx-head{font-size:3.8vmin;}
+html[data-size="s"] .wx-desc{font-size:4.4vmin;}
+html[data-size="s"] .wr{font-size:4vmin;}
+html[data-size="s"] .wx-foot button{font-size:3.6vmin;}
+/* 320 这类方表上，面板默认尺寸会把底部按钮顶出屏幕 */
+html[data-size="s"] .wx-wrap{padding:5%;}
+html[data-size="s"] .wx-panel{padding:4vmin;}
+html[data-size="s"] .wx-big{font-size:12vmin;margin-top:1.6vmin;}
+html[data-size="s"] .wx-rows{margin-top:2.2vmin;}
+html[data-size="s"] .wx-foot{margin-top:2.4vmin;}
+
+html[data-size="xs"] .time{font-size:19vmin;}
+html[data-size="xs"] .meta{font-size:4.2vmin;}
+html[data-size="xs"] .health{font-size:3.8vmin;}
+html[data-size="xs"] .wx{font-size:3.8vmin;}
+html[data-size="xs"] .wx-ico{width:4.4vmin;height:4.4vmin;}
+html[data-size="xs"] .hint{font-size:3.6vmin;}
+html[data-size="xs"] .card-title{font-size:5vmin;}
+html[data-size="xs"] .card-body{font-size:4.4vmin;}
+html[data-size="xs"] .row{font-size:4.4vmin;}
+html[data-size="xs"] .label{font-size:4vmin;}
+html[data-size="xs"] .seg button{font-size:4vmin;}
+html[data-size="xs"] .tip{font-size:3.6vmin;}
+html[data-size="xs"] .wx-head{font-size:4.2vmin;}
+html[data-size="xs"] .wx-big{font-size:15vmin;margin-top:1.4vmin;}
+html[data-size="xs"] .wx-desc{font-size:4.8vmin;}
+html[data-size="xs"] .wr{font-size:4.2vmin;}
+html[data-size="xs"] .wx-foot button{font-size:4vmin;}
+html[data-size="xs"] .wx-wrap{padding:4% 4% 13%;}
+html[data-size="xs"] .wx-panel{padding:3.4vmin;}
+html[data-size="xs"] .wx-big{font-size:13vmin;margin-top:1.2vmin;}
+html[data-size="xs"] .wx-rows{margin-top:1.6vmin;}
+html[data-size="xs"] .wx-foot{margin-top:1.8vmin;}
+
+/* 版权栏是固定像素字号，在 240 这种小屏上会吃掉三分之一高度 */
+@media (max-width: 320px) {
+  #quiddre-copyright{
+    font-size:8px !important;
+    line-height:1.35 !important;
+    padding:3px 6px 4px !important;
+    letter-spacing:0 !important;
+  }
+  .cp2{display:none;}
+}
