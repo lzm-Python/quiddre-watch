@@ -26,6 +26,13 @@
           <i class="sep"></i>
           <span id="heart">-- bpm</span>
         </div>
+        <div class="wx" id="wxLine" data-k="none">
+          <svg class="wx-ico" data-k="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg>
+          <svg class="wx-ico" data-k="cloud" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 17.6a3.5 3.5 0 0 1 .3-7 5 5 0 0 1 9.5-1.6 3.8 3.8 0 0 1 .9 7.4"/></svg>
+          <svg class="wx-ico" data-k="rain" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 14.6a3.5 3.5 0 0 1 .3-7 5 5 0 0 1 9.5-1.6 3.8 3.8 0 0 1 .9 7.4"/><path d="M8.4 17.6l-.9 2.6M12 17.6l-.9 2.6M15.6 17.6l-.9 2.6"/></svg>
+          <svg class="wx-ico" data-k="snow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 14.6a3.5 3.5 0 0 1 .3-7 5 5 0 0 1 9.5-1.6 3.8 3.8 0 0 1 .9 7.4"/><circle cx="8.4" cy="18.6" r="1"/><circle cx="12" cy="19.8" r="1"/><circle cx="15.6" cy="18.6" r="1"/></svg>
+          <span id="wxText">--°</span>
+        </div>
       </div>
       <div class="hint" id="hint">左右滑动切换</div>
     </section>
@@ -40,7 +47,7 @@
           <svg viewBox="0 0 24 24"><path d="M12 20.2S4.8 15.6 4.8 10.7A3.9 3.9 0 0 1 12 8.3a3.9 3.9 0 0 1 7.2 2.4c0 4.9-7.2 9.5-7.2 9.5z"/></svg>
         </button>
         <button class="app" data-app="weather" aria-label="天气">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="10.4" r="4"/><path d="M6.6 18.8a3.2 3.2 0 0 1 .3-6.4 4.6 4.6 0 0 1 8.7-1.5 3.5 3.5 0 0 1 .8 6.8"/></svg>
         </button>
         <button class="app" data-app="timer" aria-label="计时">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="13.8" r="6.6"/><path d="M9.6 3.8h4.8M12 3.8v2.8M12 10.8v3.2l2.2 1.3"/></svg>
@@ -69,8 +76,7 @@
         <div class="row"><span>当前形状</span><b id="sShape">--</b></div>
         <div class="row"><span>检测来源</span><b id="sFrom">--</b></div>
         <div class="row"><span>分辨率</span><b id="sSize">--</b></div>
-        <div class="row"><span>版本</span><b>1.2.0</b></div>
-        <div class="tip" style="margin-top:10px;line-height:1.7">© 2026 Quiddre (LZM). All Rights Reserved.<br>本软件为 Quiddre 生态系统的一部分，遵循开源协议，30年不闭源。</div>
+        <div class="row"><span>版本</span><b>1.3.0</b></div>
 
         <div class="label">手动指定形状</div>
         <div class="seg">
@@ -80,9 +86,37 @@
           <button data-force="auto">自动</button>
         </div>
         <div class="tip">自动检测不准时点这里覆盖，选择会记住。</div>
+
+        <div class="label">屏幕与天气</div>
+        <div class="row"><span>屏幕常亮</span><i class="sw" id="swKeep" data-on="0"><em></em></i></div>
+        <div class="row" id="cityRow"><span>天气城市</span><b id="sCity">深圳</b></div>
+        <div class="tip">常亮关掉后按系统超时熄屏，抬腕自动点亮，能省不少电。点"天气城市"换下一个。</div>
       </div>
     </section>
 
+  </div>
+
+  <!-- 天气详情（覆盖层，不占翻页点） -->
+  <div class="wx-wrap" id="wxSheet">
+    <div class="wx-panel">
+      <div class="wx-head">
+        <span id="wxCity">深圳</span>
+        <span id="wxWhen">--</span>
+      </div>
+      <div class="wx-big">
+        <span id="wxTemp">--°</span>
+      </div>
+      <div class="wx-desc" id="wxDesc">暂无数据</div>
+      <div class="wx-rows">
+        <div class="wr"><span>体感</span><b id="wxFeels">--°</b></div>
+        <div class="wr"><span>湿度</span><b id="wxHum">--%</b></div>
+        <div class="wr"><span>最低 / 最高</span><b id="wxRange">--</b></div>
+      </div>
+      <div class="wx-foot">
+        <button id="wxRefresh">刷新</button>
+        <button id="wxClose">关闭</button>
+      </div>
+    </div>
   </div>
 
   <div class="dots" id="dots">
@@ -92,5 +126,9 @@
 
 <script src="js/shape.js"></script>
 <script src="js/app.js"></script>
+<!-- Quiddre 版权声明 -->
+<div id="quiddre-copyright" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:5px 10px 6px;background:rgba(12,12,14,.78);color:#e8e8ea;font:11px/1.55 -apple-system,'Segoe UI','Microsoft YaHei',sans-serif;text-align:center;letter-spacing:.2px;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);">
+© 2026 Quiddre (LZM). All Rights Reserved.<br><span class="cp2">本软件为 Quiddre 生态系统的一部分，遵循开源协议，30年不闭源。</span>
+</div>
 </body>
 </html>
