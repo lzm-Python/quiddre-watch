@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.BODY_SENSORS" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- 抬腕点亮屏幕 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 天气：由原生代网页请求，避开 file:// 跨域 -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
